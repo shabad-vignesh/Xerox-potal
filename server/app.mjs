@@ -76,6 +76,7 @@ export function createServer({
   const store = openStore(dataPath, now)
   store.purge()
   const app = express()
+  if (process.env.VERCEL) app.set('trust proxy', 1)
   const api = express.Router()
   const auth = access(store, {now, host, publicUrl})
   const live = liveQueue(store)

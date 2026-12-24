@@ -1,0 +1,148 @@
+@media(max-width:1190px) {
+  .wrap {width:93%}
+  .requests th:first-child,.requests td:first-child {padding-left:17px}
+  .requests td:last-child {padding-right:17px}
+  .requests th:last-child {width:161px;padding-right:59px}
+  .requests th:nth-child(3) {width:18%}
+  .requests th:nth-child(4) {width:11%}
+  .requests th:nth-child(5) {width:14%}
+  .actions>div {gap:5px}
+  .print-btn {padding:0 10px}
+  .prefs>button {gap:5px}
+  .person>button {gap:9px;font-size:13.5px}
+  .prefs svg {display:none}
+  .metrics {gap:16px}
+  .topbar nav {gap:24px;margin-left:40px}
+}
+@media(max-width:1040px) {
+  .requests th,.requests td {padding:0 6px}
+  .requests th:nth-child(4) {display:none}
+  .requests th:nth-child(5) {width:134px}
+  .requests th:nth-child(3) {width:160px}
+  .received {display:block;position:absolute;margin:-30px 0 0 62px;font-size:11px}
+  .requests td.received {height:auto;border:0}
+  .person .cut {margin-top:-16px}
+  .status-art {right:0;width:45%}
+  .metric {padding-left:20px;height:113px}
+  .metric strong {font-size:32px}
+  .account {gap:15px}
+  .topbar nav {margin-left:30px;gap:15px}
+  .shop-id {max-width:123px}
+  .toolbar {padding:17px 18px}
+}
+@media(max-width:900px) {
+  .topbar nav a {font-size:13.5px;gap:6px}
+  .shop-id {display:none}
+  .shop-btn {gap:1px}
+  .requests th,.requests tbody tr,.requests tbody,.requests table {display:block}
+  .requests thead {display:none}
+  .requests tbody tr {display:grid;grid-template-columns:1.1fr 1.2fr .75fr auto;grid-template-areas:'person docs state actions' 'time prefs state actions';align-items:center;padding:17px;gap:6px 12px;border-top:1px solid var(--line)}
+  .requests tbody td {display:block;min-width:0;height:auto;padding:0!important;border:0}
+  .received {position:static;grid-area:time;margin:0;padding:0;font-size:12px}
+  .received time {margin-left:45px}
+  .person {grid-area:person}
+  .person .cut {margin:0}
+  .person .avatar {margin-bottom:-22px}
+  .documents {grid-area:docs}
+  .documents .file-icon {width:19px;height:21px}
+  .prefs {grid-area:prefs;font-size:12px}
+  .prefs>button {margin-left:28px}
+  .state {grid-area:state}
+  .actions {grid-area:actions}
+  .toolbar .search {width:220px}
+  .metric {height:105px}
+  .metric>span {font-size:14px}
+  .metrics {gap:12px}
+}
+@media(max-width:760px) {
+  .wrap {width:calc(100% - 36px)}
+  .topbar {height:auto;flex-wrap:wrap}
+  .topbar>.brand,.account {margin:13px 0}
+  .account {margin-left:auto;gap:13px}
+  .shop-id {display:block;max-width:135px}
+  .shop-btn {gap:9px}
+  .shop-avatar {width:34px;height:34px;font-size:12px}
+  .shop-id small {font-size:11px}
+  .shop-id .cut {font-size:13px}
+  .brand {font-size:21px;gap:8px}
+  .brand img {width:31px;height:31px}
+  .topbar nav {order:3;margin:0;width:100%;justify-content:space-between;gap:3px;height:45px}
+  .topbar nav a {font-size:13px;justify-content:center;flex:1}
+  .topbar nav a svg {width:16px}
+  .dashboard {padding-top:25px}
+  .page-title {gap:10px;margin-bottom:19px}
+  h1 {font-size:27px;letter-spacing:-1px}
+  .metrics {gap:10px;margin-bottom:20px}
+  .metric {height:100px;border-radius:12px;padding-left:15px}
+  .metric strong {font-size:29px}
+  .metric>span {font-size:13px}
+  .status-art {right:-4%;width:51%}
+  .toolbar {display:grid;grid-template-columns:1fr auto;padding:14px 16px;gap:10px}
+  .toolbar .search {grid-column:1/-1;grid-row:2;width:100%}
+  .filter-btn {font-size:16px;gap:8px}
+  .sort .btn {border:0;height:32px;min-height:32px;box-shadow:none;padding:0;font-size:12px;gap:5px}
+  .sort .btn svg:last-child {margin:0}
+  .requests tbody tr {grid-template-columns:1fr auto;grid-template-areas:'person state' 'time state' 'docs docs' 'prefs actions';padding:16px;gap:5px 12px}
+  .requests .documents {margin:10px 0 3px}
+  .documents>div>button,.person>button {font-size:14px}
+  .prefs>button {margin:0;font-size:13px}
+  .prefs svg {display:block}
+  .requests td.state {justify-self:end}
+  .actions>div {gap:7px}
+  .print-btn {padding:0 11px}
+  .popup-menu {font-size:14px}
+  .popup-menu button,.popup-menu a {padding:12px 10px}
+}
+@media(max-width:570px) {
+  .wrap {width:calc(100% - 28px)}
+  .shop-id,.divider {display:none}
+  .account {gap:10px}
+  .shop-btn {gap:2px}
+  .topbar nav a {gap:5px;font-size:12.5px;padding:0 3px}
+  .topbar nav {height:41px}
+  .topbar>.brand,.account {margin:12px 0}
+  .account {margin-left:auto}
+  .alerts .popup-menu {right:-62px}
+  .page-title {gap:7px}
+  .page-title h1 {font-size:24px}
+  .live {font-size:10.5px;gap:5px;margin-top:1px;padding:3px 7px}
+  .live i {width:6px;height:6px}
+  .page-title .btn {min-height:37px;font-size:12.5px;padding:0 11px;gap:5px}
+  .page-title .btn svg {width:16px}
+  .metric {height:92px;justify-content:space-between;padding:12px 0 10px 12px;gap:3px;border-radius:11px}
+  .metric>span {font-size:12px}
+  .metric strong {font-size:26px}
+  .status-art {top:auto;bottom:0;transform:none;width:61%;right:-3%;max-width:89px}
+  .metrics {gap:8px}
+  .panel {border-radius:13px}
+  .requests tbody tr {padding:15px}
+  .requests .prefs svg {display:none}
+  .toolbar {padding:13px 15px 16px}
+  .search input {font-size:16px}
+  .search input::placeholder {font-size:13px}
+  .page-title .offline {font-size:0;gap:0;padding:0}
+  .page-title .offline i {width:8px;height:8px}
+  .badge {font-size:11px;gap:5px;padding:5px 8px}
+  .avatar {width:33px;height:33px;font-size:12px}
+  .received time {margin-left:42px}
+  .actions>div {gap:5px}
+  .prefs>button {font-size:12px}
+}
+@media(max-width:370px) {
+  .wrap {width:calc(100% - 20px)}
+  .topbar nav a {font-size:12px}
+  .metric {padding-left:9px}
+  .metric>span {font-size:11.5px}
+  .page-title h1 {font-size:21px}
+  .page-title .btn {padding:0 8px;font-size:12px}
+  .sort .btn svg:first-child {display:none}
+  .requests tbody tr {padding:13px 11px;column-gap:6px}
+  .print-btn {padding:0 8px;gap:5px}
+  .mode {gap:4px}
+  .prefs>button {font-size:11.5px;gap:4px}
+  .filter-btn {font-size:15px;gap:5px}
+  .actions .view {width:29px}
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

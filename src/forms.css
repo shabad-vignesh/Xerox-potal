@@ -1,0 +1,148 @@
+/* Shared forms and dialogs */
+.dialog {width:min(505px,94vw);max-width:none;max-height:94dvh;overflow:auto;border:0;border-radius:17px;color:var(--ink);padding:0;box-shadow:0 20px 80px #17233940;overscroll-behavior:contain}
+.dialog::backdrop {background:#131f356b;backdrop-filter:blur(3px)}
+.dialog-shell {padding:24px}
+.dialog-top,.dialog-buttons,.details-title,.detail-file,.directions>div,.inline-buttons {display:flex;align-items:center;gap:10px}
+.dialog-top {justify-content:space-between;margin:-4px -6px 20px 0}
+.dialog-top h2 {font-size:21px}
+.dialog-buttons {justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+.confirm {width:min(414px,94vw)}
+.confirm p {overflow-wrap:anywhere}
+.confirm .dialog-top {margin-bottom:10px}
+.details-title {justify-content:space-between}
+.details-title h3 {font-size:18px;overflow-wrap:anywhere}
+.details-title p {font-size:12px;margin-top:3px}
+.directions {background:var(--soft);border-radius:10px;padding:15px;margin:19px 0;font-size:13px;overflow-wrap:anywhere}
+.directions>div {flex-wrap:wrap;font-weight:530;gap:7px 14px}
+.directions p {margin-top:7px;white-space:pre-line;color:#4a566c}
+.detail-file,.added-file {border-bottom:1px solid var(--line);padding:12px 0;gap:7px}
+.detail-file .filename {text-align:left;min-width:0;flex:1;font-weight:540;margin-left:4px}
+.detail-file small {display:block;margin-top:2px;font-weight:420}
+.detail-file .icon-btn:last-child:hover {color:var(--red)}
+.details .dialog-buttons {justify-content:space-between}
+.toast {position:fixed;z-index:100;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:94vw;padding:13px 14px 13px 18px;border-radius:11px;background:#1e2a40;color:white;box-shadow:0 7px 30px #15213d24;font-size:13.5px;overflow-wrap:anywhere}
+.toast>svg {color:#76f3c8}
+.toast.bad>svg {color:#ffaba3}
+.toast button {color:#dae1ee;display:flex;padding:3px;margin-left:10px}
+.error,.notice {display:flex;align-items:flex-start;gap:9px;font-size:13px;border-radius:9px;background:#fff2f2;color:#aa2139;padding:12px 14px;line-height:1.5}
+.error svg,.notice svg,.privacy svg {margin-top:1px}
+.confirm .error,.settings .error {margin-top:15px}
+.field {display:flex;flex-direction:column;align-items:stretch;gap:8px;font-size:13.5px;font-weight:560;letter-spacing:-.13px;min-width:0}
+.field input:not([hidden]),.field textarea,.counter,.modes>button {font-size:14px;line-height:1.4;min-height:43px;padding:10px 13px;border:1px solid #d9dfea;border-radius:9px;width:100%;background:white;font-weight:420;outline:0;min-width:0;transition:box-shadow .15s}
+.field textarea {resize:vertical}
+.field input::placeholder,.field textarea::placeholder {color:#8d97a8}
+.field input:not([hidden]):focus,.field textarea:focus,.counter:focus-within {border-color:#7397fa;box-shadow:var(--ring)}
+.field input[readonly] {color:var(--muted);background:#f8f9fb}
+.auth form,.upload-form,.upload-form fieldset {display:flex;flex-direction:column;gap:19px}
+.standalone {min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:clamp(24px,6vh,86px) 18px 32px;gap:25px;background:radial-gradient(ellipse at 45% 5%,#eaf0ff,transparent 68%)}
+.form-card {width:min(490px,100%);box-shadow:0 4px 18px #1c3f7110;padding:29px}
+.auth .form-card {width:min(424px,100%);padding:32px}
+.auth {padding-top:clamp(35px,10vh,118px)}
+.form-intro {margin-bottom:24px}
+.form-intro p {margin-top:7px;font-size:13.5px}
+.form-intro h1,.receipt h1 {font-size:25px;letter-spacing:-.8px}
+.auth .form-intro {text-align:center}
+.intro-icon {display:grid;place-items:center;margin:0 auto 17px;background:#e9efff;color:var(--blue);border-radius:14px;width:50px;height:50px}
+.password-wrap {position:relative}
+.field .password-wrap input:not([hidden]) {padding-right:44px}
+.password-wrap .icon-btn {position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+.alternate {margin-top:20px;text-align:center;font-size:13.5px}
+.alternate a,.demo-note a {color:var(--blue);font-weight:550}
+/* File submission */
+.shop-tag {display:inline-flex;align-items:center;gap:8px;font-weight:570;color:#214fcf;background:#eef3ff;padding:7px 11px;font-size:13px;border-radius:8px;margin-bottom:14px;overflow-wrap:anywhere}
+.dropzone {padding:20px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1.5px dashed #aac0fa;background:#f7faff;color:#2b5ae4;font-weight:580;border-radius:11px;font-size:14px;transition:background .15s}
+.dropzone>* {pointer-events:none}
+.dropzone:hover,.dropzone.dragging {background:#edf3ff;border-color:var(--blue)}
+.dropzone small,.drag-hint {color:var(--muted);font-weight:430}
+.dropzone.compact {padding:12px;flex-direction:row}
+.added-file {display:flex;align-items:center;border:1px solid var(--line);border-radius:9px;padding:6px 8px 6px 12px;font-size:13px;gap:10px}
+.added-file .cut {flex:1}
+.added-file small {white-space:nowrap;font-weight:410}
+.preferences {display:grid;grid-template-columns:minmax(0,1fr) 113px;gap:18px}
+.modes {display:flex;gap:8px}
+.modes>button {font-size:13.5px;font-weight:510;display:flex;gap:7px;align-items:center;justify-content:center;padding:0}
+.modes>button[aria-pressed=true] {background:#f3f7ff;color:#224dd1;border-color:var(--blue);box-shadow:0 0 0 .5px var(--blue)}
+.counter {display:flex;align-items:center;justify-content:space-around;padding:0;min-width:0}
+.counter button {width:34px;flex:none;align-self:stretch;display:grid;place-items:center}
+.field .counter input:not([hidden]),.field .counter input:not([hidden]):focus {box-shadow:none;border:0;min-height:0;background:transparent;appearance:textfield;padding:0;text-align:center;font-weight:560}
+.counter input::-webkit-inner-spin-button,.counter input::-webkit-outer-spin-button {-webkit-appearance:none;margin:0}
+.additional summary {font-weight:520;display:flex;align-items:center;gap:5px;cursor:pointer;font-size:13px;list-style:none}
+.additional summary::-webkit-details-marker {display:none}
+.additional[open] summary svg {transform:rotate(180deg)}
+.additional .field {margin-top:14px}
+.privacy {display:flex;gap:6px;font-size:12px;color:#69778b;line-height:1.55}
+.upload-form>.privacy {margin-top:-5px}
+.receipt {display:flex;flex-direction:column;gap:15px;align-items:center;text-align:center}
+.receipt p {overflow-wrap:anywhere;max-width:100%}
+.receipt>svg {color:#0ba374;margin-top:9px}
+.receipt button {margin-top:12px}
+/* Account and QR */
+.subpage {width:min(710px,92%);margin:36px auto 60px}
+.subpage>h1 {margin-bottom:24px}
+.subpage .panel {padding:26px;margin-bottom:18px}
+.settings p,.qr-actions>p {margin-top:7px;max-width:560px;font-size:13.5px}
+.settings .field,.settings .panel>.btn,.subpage .inline-buttons,.qr-actions .field {margin-top:20px}
+.demo-hint {display:flex;align-items:center;gap:16px;background:#eff4ff;border-color:#d9e4fd}
+.settings .demo-hint>.btn {margin:0}
+.inline-buttons {flex-wrap:wrap}
+.qr-page {width:min(918px,92%)}
+.qr-panel {display:grid;grid-template-columns:320px 1fr;align-items:center;gap:35px}
+.poster {display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f2f6ff;border-radius:14px;padding:26px 20px;gap:7px;text-align:center}
+.poster .brand {font-size:19px;letter-spacing:-.7px;gap:7px}
+.poster .brand img {width:29px;height:29px}
+.poster h2 {margin-top:14px;letter-spacing:-.7px;font-size:23px;overflow-wrap:anywhere;max-width:100%}
+.qr-box {width:245px;max-width:100%;position:relative;aspect-ratio:1;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:white;display:grid;place-items:center;overflow:hidden}
+.qr-box .spin {position:absolute;color:var(--blue)}
+.qr-box img {width:100%;display:block}
+.qr-actions {min-width:0}
+.qr-actions .field {padding-top:20px;border-top:1px solid var(--line)}
+.link-wrap {display:flex;width:100%;gap:8px}
+.qr-actions .text-btn {margin-top:17px}
+.qr-actions .demo-note,.notice {margin-top:22px;font-size:12.5px}
+.notice {background:#f5f7fc;color:#526079}
+.notice code {font-size:12px;white-space:nowrap}
+@media(max-width:760px) {
+  .subpage {margin-top:25px}
+  .subpage .panel {padding:20px}
+  .qr-panel {grid-template-columns:1fr;gap:24px}
+  .qr-page {max-width:505px}
+  .demo-hint {flex-wrap:wrap}
+}
+@media(max-width:540px) {
+  .standalone {padding:24px 12px;gap:20px}
+  .auth .form-card,.form-card {padding:21px 18px}
+  .dialog-shell {padding:20px 17px}
+  .field input:not([hidden]),.field textarea {font-size:16px}
+  .dropzone {padding:16px 4px;font-size:13.5px}
+  .drag-hint {display:none}
+  .dropzone small,.privacy {font-size:11.5px}
+  .preferences {grid-template-columns:minmax(0,1fr) 100px;gap:10px}
+  .modes {gap:6px}
+  .modes>button {font-size:12.5px}
+  .modes svg {display:none}
+  .details .dialog-buttons .btn {font-size:12px;padding:0 10px;gap:5px}
+  .detail-file {gap:3px}
+  .additional summary {font-size:12px}
+  .dialog {max-height:95dvh}
+  .auth {padding-top:38px}
+}
+@media(max-width:380px) {
+  .preferences {grid-template-columns:minmax(0,1fr) 88px;gap:7px}
+  .counter button {width:26px}
+  .modes>button {font-size:12px}
+  .modes .ink-sample {width:11px;height:11px}
+  .details .dialog-buttons .btn {width:100%}
+  .dialog-shell {padding:18px 14px}
+  .additional summary {gap:3px;font-size:11.5px}
+}
+@media print {
+  body:has(.qr-page) {background:white}
+  .app-header,.qr-page>h1,.qr-actions,.toast,.connection {display:none}
+  .qr-page {margin:0 auto;width:100%}
+  .qr-page .panel {border:none;box-shadow:none;display:block;padding:0}
+  .poster {background:white;padding:12mm 0;gap:6mm}
+  .poster h2 {font-size:26pt}
+  .poster p {font-size:17pt}
+  .poster small {font-size:12pt}
+  .qr-box {width:110mm;border:0;margin:0}
+}

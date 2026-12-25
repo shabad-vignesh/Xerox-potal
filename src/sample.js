@@ -1,50 +1,88 @@
-// Generate the demo locally so every preview opens a real, fictional print file.
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import sharp from 'sharp';
+// Generate demo files locally in the browser so every preview opens a real, fictional print file.
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { generateId } from './validate'
 
-const ink = rgb(0.1, 0.16, 0.23);
-const muted = rgb(0.32, 0.39, 0.45);
-const teal = rgb(0.01, 0.42, 0.38);
+const ink = rgb(0.1, 0.16, 0.23)
+const muted = rgb(0.32, 0.39, 0.45)
+const teal = rgb(0.01, 0.42, 0.38)
 
 async function documentFile(name, pages) {
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(name);
-  const regular = await pdf.embedFont(StandardFonts.Helvetica);
-  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
-  const display = await pdf.embedFont(StandardFonts.TimesRomanBold);
+  const pdf = await PDFDocument.create()
+  pdf.setTitle(name)
+  const regular = await pdf.embedFont(StandardFonts.Helvetica)
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold)
+  const display = await pdf.embedFont(StandardFonts.TimesRomanBold)
 
   for (const [index, { title, subtitle, sections, chart }] of pages.entries()) {
-    const page = pdf.addPage([595, 842]);
+    const page = pdf.addPage([595, 842])
     function text(string, top, size, font = regular, color = ink, x = 52) {
-      page.drawText(string, { x, y: 842 - top, font, size, color, lineHeight: size * 1.56, maxWidth: 491 });
+      page.drawText(string, { x, y: 842 - top, font, size, color, lineHeight: size * 1.56, maxWidth: 491 })
     }
     function line(top) {
-      page.drawLine({ start: { x: 52, y: 842 - top }, end: { x: 543, y: 842 - top }, thickness: 0.6, color: muted });
+      page.drawLine({ start: { x: 52, y: 842 - top }, end: { x: 543, y: 842 - top }, thickness: 0.6, color: muted })
     }
-    page.drawRectangle({ x: 52, y: 788, height: 5, width: 40, color: teal });
-    text(title, 101, 33, display);
-    text(subtitle, 126, 11, regular, muted);
-    line(151);
-    let top = 191;
+    page.drawRectangle({ x: 52, y: 788, height: 5, width: 40, color: teal })
+    text(title, 101, 33, display)
+    text(subtitle, 126, 11, regular, muted)
+    line(151)
+    let top = 191
     for (const [heading, body] of sections) {
-      text(heading.toUpperCase(), top, 10, bold, teal);
-      top += 26;
-      text(body, top, 12);
-      top += 18.72 * body.split('\n').length + 32;
+      text(heading.toUpperCase(), top, 10, bold, teal)
+      top += 26
+      text(body, top, 12)
+      top += 18.72 * body.split('\n').length + 32
     }
     if (chart) {
       for (const [i, [label, percent]] of chart.entries()) {
-        const y = top + i * 36;
-        text(label, y, 11, bold);
-        page.drawRectangle({ x: 174, y: 842 - y - 2, height: 12, width: percent * 3, color: teal });
-        text(percent + '%', y, 11, bold, ink, 184 + percent * 3);
+        const y = top + i * 36
+        text(label, y, 11, bold)
+        page.drawRectangle({ x: 174, y: 842 - y - 2, height: 12, width: percent * 3, color: teal })
+        text(percent + '%', y, 11, bold, ink, 184 + percent * 3)
       }
     }
-    line(775);
-    text('SAMPLE DOCUMENT', 797, 8, bold, muted);
-    text((index + 1) + ' / ' + pages.length, 797, 9, regular, muted, 520);
+    line(775)
+    text('SAMPLE DOCUMENT', 797, 8, bold, muted)
+    text((index + 1) + ' / ' + pages.length, 797, 9, regular, muted, 520)
   }
-  return { name: name + '.pdf', type: 'application/pdf', buffer: Buffer.from(await pdf.save()), pageCount: pages.length };
+
+  const bytes = await pdf.save()
+  const blob = new Blob([bytes], { type: 'application/pdf' })
+  return {
+    id: generateId(),
+    name: name + '.pdf',
+    type: 'application/pdf',
+    size: blob.size,
+    pageCount: pages.length,
+    blob,
+  }
+}
+
+async function svgToImageFile(name, svg, width, height, mime, quality) {
+  const svgBlob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })
+  const url = URL.createObjectURL(svgBlob)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    ctx.drawImage(img, 0, 0, width, height)
+    const blob = await new Promise((resolve, reject) => {
+      canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Failed to encode sample image'))), mime, quality)
+    })
+    return {
+      id: generateId(),
+      name,
+      type: mime,
+      size: blob.size,
+      pageCount: 1,
+      blob,
+    }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
 }
 
 const resume = {
@@ -57,7 +95,7 @@ const resume = {
     ['Education', 'Bachelor of Design, Visual Communication                                              2023\nHillview Institute of Design, Bengaluru'],
     ['Skills', 'Interaction design, prototyping, usability testing, Figma, HTML and CSS.'],
   ],
-};
+}
 
 const letter = {
   title: 'Ananya Sharma',
@@ -69,7 +107,7 @@ const letter = {
     ['Next steps', 'I would be happy to walk you through the prototypes and what we learned\nfrom the pilot. Thank you for considering my application.'],
     ['Warm regards', 'Ananya Sharma'],
   ],
-};
+}
 
 const report = [
   {
@@ -92,7 +130,7 @@ const report = [
       ['Limitations', 'Our survey covered one entrance and only morning arrivals. The experiences\nof students who attend evening classes may differ.'],
     ],
   },
-];
+]
 
 function coursework(name, author, topic, summary, exercise) {
   return documentFile(name, [{
@@ -104,11 +142,10 @@ function coursework(name, author, topic, summary, exercise) {
       ['Materials', 'A4 paper, pencil, ruler, black marker and a camera for documenting the work.'],
       ['Review notes', ''],
     ],
-  }]);
+  }])
 }
 
-async function portrait() {
-  // Illustration in a 35:45 photo format. No real identity photo is used.
+function portrait() {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="900" viewBox="0 0 350 450">
     <rect width="350" height="450" fill="#d6e8f8"/>
     <path d="M58 362L70 164Q68 34 175 34T280 164L294 362Z" fill="#201a27"/>
@@ -128,32 +165,32 @@ async function portrait() {
     <use href="#eye" transform="translate(350 0) scale(-1 1)"/>
     <path d="M174 202L166 229Q174 234 184 230" fill="none" stroke="#b06950" stroke-width="4" stroke-linecap="round"/>
     <path d="M146 253Q175 260 204 253Q175 280 146 253" fill="#973d47"/>
-  </svg>`;
-  return { name: 'Passport Photo.jpg', type: 'image/jpeg', buffer: await sharp(Buffer.from(svg)).jpeg({ quality: 94 }).toBuffer() };
+  </svg>`
+  return svgToImageFile('Passport Photo.jpg', svg, 700, 900, 'image/jpeg', 0.94)
 }
 
-async function poster(workshop = false) {
-  const [name, title, caption, venue, ink, accent] = workshop
+function poster(workshop = false) {
+  const [name, title, caption, venue, inkColor, accent] = workshop
     ? ['Workshop Flyer', 'PRINT LAB', 'A hands-on workshop in block printing', '21 MAR   /   10 AM   /   STUDIO 4', '#40144b', '#ffa79b']
-    : ['Event Poster', 'OPEN AIR', 'An evening of live music in the park', '12 FEB   /   6 PM   /   CENTRAL LAWN', '#102f34', '#fe724c'];
+    : ['Event Poster', 'OPEN AIR', 'An evening of live music in the park', '12 FEB   /   6 PM   /   CENTRAL LAWN', '#102f34', '#fe724c']
   const petals = Array.from({ length: 12 }, (_, i) =>
-    `<ellipse rx="37" ry="104" cy="-88" transform="rotate(${30 * i})"/>`).join('');
+    `<ellipse rx="37" ry="104" cy="-88" transform="rotate(${30 * i})"/>`).join('')
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1680" viewBox="0 0 500 700">
     <rect width="500" height="700" fill="#fff4d8"/>
-    <g font-family="Arial, sans-serif" text-anchor="middle" fill="${ink}">
+    <g font-family="Arial, sans-serif" text-anchor="middle" fill="${inkColor}">
       <text x="250" y="51" font-size="14" font-weight="bold" letter-spacing="3">CAMPUS ARTS SOCIETY</text>
       <text x="250" y="144" font-size="77" font-weight="bold" letter-spacing="-3">${title}</text>
       <text x="250" y="181" font-size="21">${caption}</text>
-      <g transform="translate(250 407)" fill="${accent}">${petals}<circle r="66" fill="${ink}"/></g>
+      <g transform="translate(250 407)" fill="${accent}">${petals}<circle r="66" fill="${inkColor}"/></g>
       <rect x="28" y="625" width="444" height="48" rx="24"/>
       <text x="250" y="655" font-size="16" font-weight="bold" letter-spacing="1" fill="#fff4d8">${venue}</text>
     </g>
-  </svg>`;
-  return { name: name + '.png', type: 'image/png', buffer: await sharp(Buffer.from(svg)).png().toBuffer() };
+  </svg>`
+  return svgToImageFile(name + '.png', svg, 1200, 1680, 'image/png')
 }
 
-async function generateFiles() {
-  return Promise.all([
+export async function sampleRequests(now = Date.now()) {
+  const groups = await Promise.all([
     Promise.all([documentFile('Resume', [resume]), documentFile('Cover Letter', [letter])]),
     Promise.all([documentFile('Project Report', report)]),
     Promise.all([portrait()]),
@@ -168,13 +205,8 @@ async function generateFiles() {
     ]),
     Promise.all([coursework('Class Notes', 'Aditya Singh', 'Letterforms', 'Typography helps readers find their way through a page.', 'Set a heading and a short paragraph in three different typefaces.')]),
     Promise.all([poster(true)]),
-  ]);
-}
+  ])
 
-let files;
-export async function sampleRequests(now = Date.now()) {
-  files ??= generateFiles();
-  const groups = await files;
   const rows = [
     ['Ananya Sharma', 2, 'bw', 2, 'pending', 'Please print single-sided.'],
     ['Rahul Verma', 5, 'color', 1, 'pending', 'Staple at the top left.'],
@@ -184,10 +216,17 @@ export async function sampleRequests(now = Date.now()) {
     ['Rajnikant Kumar', 27, 'bw', 1, 'pending'],
     ['Aditya Singh', 39, 'bw', 3, 'completed'],
     ['Nisha Gupta', 54, 'color', 1, 'completed'],
-  ];
+  ]
+
   return rows.map(([customer, age, color, copies, status, notes = ''], i) => ({
-    customer, color, copies, pages: '', notes, status,
+    id: generateId(),
+    customer,
+    color,
+    copies,
+    pages: '',
+    notes,
+    status,
     createdAt: new Date(now - age * 60_000).toISOString(),
-    files: groups[i].map(file => ({ ...file })),
-  }));
+    files: groups[i],
+  }))
 }

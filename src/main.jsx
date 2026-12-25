@@ -1,166 +1,239 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Bell, ChevronDown, LayoutDashboard, LogIn, LogOut, QrCode, Settings as Cog, UserRoundPlus } from 'lucide-react'
-import { api, initials, isLocal, relativeTime } from './api'
-import { Confirm, ErrorText, Loading, Logo, Popup, Toast } from './UI'
+import {
+  Bell, ChevronDown, LayoutDashboard, QrCode, RefreshCw, Settings as Cog, Trash2,
+} from 'lucide-react'
+import { initials, relativeTime, safeDecodeSegment } from './api'
+import {
+  addRequest, getShop, initializeWorkspace, inspectFile, listRequests, purgeExpired, subscribeSync,
+} from './store'
+import { createShopHost } from './p2p'
+import { Loading, Logo, Popup, Toast } from './UI'
 import Upload from './Upload'
 import Queue from './Queue'
-import {Auth, Settings, ShopQR} from './Shop'
+import { Settings, ShopQR } from './Shop'
 import './styles.css'
 import './forms.css'
 import './responsive.css'
 
-const path = location.pathname.replace(/\/+$/, '') || '/'
-const authPage = ['/login','/register'].includes(path)
+const normalizePath = () => location.pathname.replace(/\/+$/, '') || '/'
+
 const nav = [
   ['/', LayoutDashboard, 'Dashboard'],
   ['/qr', QrCode, 'Shop QR'],
-  ['/settings', Cog, 'Settings']
+  ['/settings', Cog, 'Settings'],
 ]
 
-function Header({shop,requests,signOut,select}) {
+function Header({ shop, path, navigate, requests, select }) {
   const key = 'seen-' + shop.id
-  const [seen, setSeen] = useState(localStorage.getItem(key))
+  const [seen, setSeen] = useState(() => localStorage.getItem(key))
   const unread = requests?.length > 0 && seen !== requests[0].id
   return <header className="app-header">
     <div className="wrap topbar">
-      <Logo/>
+      <Logo onClick={e => { e.preventDefault(); navigate('/') }} />
       <nav aria-label="Main">
-        {nav.map(([href,Icon,label]) =>
-          <a key={href} href={href} aria-current={path===href ? 'page' : undefined}><Icon size={18}/>{label}</a>
+        {nav.map(([href, Icon, label]) =>
+          <a key={href} href={href} aria-current={path === href ? 'page' : undefined}
+            onClick={e => { e.preventDefault(); navigate(href) }}>
+            <Icon size={18} />{label}
+          </a>
         )}
       </nav>
       <div className="account">
         <Popup buttonClass="icon-btn bell" label="Recent requests" className="alerts"
-          onOpen={() => { if(requests?.length) { setSeen(requests[0].id); localStorage.setItem(key,requests[0].id) }}}
-          trigger={<><Bell size={21}/>{unread && <span className="unread"/>}</>}>
+          onOpen={() => { if (requests?.length) { setSeen(requests[0].id); localStorage.setItem(key, requests[0].id) } }}
+          trigger={<><Bell size={21} />{unread && <span className="unread" />}</>}>
           <strong className="menu-label">Recent requests</strong>
-          {requests?.length ? requests.slice(0,5).map(r=>
-            <button key={r.id} onClick={()=>select(r)}>
-              <span className="cut">{r.customer}<small>{r.files.length} {r.files.length===1?'file':'files'}</small></span>
+          {requests?.length ? requests.slice(0, 5).map(r =>
+            <button key={r.id} onClick={() => select(r)}>
+              <span className="cut">{r.customer}<small>{r.files.length} {r.files.length === 1 ? 'file' : 'files'}</small></span>
               <small>{relativeTime(r.createdAt)}</small>
             </button>
           ) : <p className="menu-label">No requests yet</p>}
         </Popup>
-        <div className="divider"/>
-        <Popup label="Shop account" className="profile" buttonClass="shop-btn"
+        <div className="divider" />
+        <Popup label="Shop menu" className="profile" buttonClass="shop-btn"
           trigger={<><span className="shop-avatar">{initials(shop.name)}</span>
-            <span className="shop-id"><span className="cut">{shop.name}</span><small>{shop.demo?'Demo shop':'Shopkeeper'}</small></span>
-            <ChevronDown size={16}/></>}>
-          <div className="menu-label"><strong className="cut">{shop.name}</strong><small className="cut">{shop.demo?'Temporary demo shop':shop.email}</small></div>
-          <hr/>
-          {shop.demo && <><a href="/register"><UserRoundPlus/>Create a shop</a><a href="/login"><LogIn/>Sign in</a></>}
-          <a href="/settings"><Cog/>Shop settings</a>
-          <hr/>
-          <button onClick={signOut}><LogOut/>Sign out</button>
+            <span className="shop-id"><span className="cut">{shop.name}</span><small>Browser-only</small></span>
+            <ChevronDown size={16} /></>}>
+          <div className="menu-label"><strong className="cut">{shop.name}</strong><small className="cut">No database · Local storage</small></div>
+          <hr />
+          <a href="/qr" onClick={e => { e.preventDefault(); navigate('/qr') }}><QrCode />Shop QR code</a>
+          <a href="/settings" onClick={e => { e.preventDefault(); navigate('/settings') }}><Cog />Shop settings</a>
+          <hr />
+          <button onClick={() => navigate('/settings')}><Trash2 />Manage local data</button>
         </Popup>
       </div>
     </div>
   </header>
 }
 
-function useQueue(shop,setShop) {
-  const [requests,setRequests] = useState(null)
-  const [live,setLive] = useState(false)
-  const [error,setError] = useState('')
-  const seq = useRef(0)
-  const refresh = useCallback(async () => {
-    const current = ++seq.current
-    try {
-      const [{requests},session] = await Promise.all([api('requests'),api('session')])
-      if (seq.current !== current) return
-      if (session.shop?.id !== shop.id) return location.replace('/login')
-      setShop(session.shop)
-      setRequests(requests)
-      setError('')
-    } catch (err) {
-      if (seq.current === current) setError(err.message)
-    }
-  }, [shop.id, setShop])
+function useWakeLock() {
+  const [active, setActive] = useState(false)
   useEffect(() => {
-    let retry
-    const events = new EventSource('/api/events')
-    const onFocus = () => { if (document.visibilityState === 'visible') refresh() }
-    events.onopen = () => {
-      setLive(true)
-      clearInterval(retry)
-      retry = null
-      refresh()
+    if (!navigator.wakeLock?.request) return
+    let sentinel = null
+    let cancelled = false
+
+    async function acquire() {
+      if (cancelled || document.visibilityState !== 'visible') return
+      try {
+        sentinel = await navigator.wakeLock.request('screen')
+        setActive(true)
+        sentinel.addEventListener('release', () => {
+          if (!cancelled) setActive(false)
+        })
+      } catch {
+        setActive(false)
+      }
     }
-    events.onmessage = refresh
-    events.onerror = () => {
-      setLive(false)
-      if (!retry) {refresh(); retry = setInterval(refresh, 10000)}
+
+    acquire()
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') acquire()
     }
-    const fallback = setTimeout(()=>{ if (events.readyState !== 1) refresh() }, 1200)
-    document.addEventListener('visibilitychange',onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      events.close()
-      clearTimeout(fallback)
-      clearInterval(retry)
-      document.removeEventListener('visibilitychange',onFocus)
+      cancelled = true
+      document.removeEventListener('visibilitychange', onVisibility)
+      sentinel?.release?.().catch(() => {})
     }
-  },[refresh])
-  return {requests, live, refresh, error}
+  }, [])
+  return active
 }
 
-function Workspace({initial}) {
+function Workspace({ initial }) {
   const [shop, setShop] = useState(initial)
+  const [path, setPath] = useState(normalizePath)
+  const [requests, setRequests] = useState(null)
+  const [hostStatus, setHostStatus] = useState('connecting')
+  const [hostError, setHostError] = useState('')
   const [toast, setToast] = useState(null)
-  const [leaving,setLeaving] = useState(false)
-  const [selected,setSelected] = useState(location.hash.slice(1))
-  const dismiss = useCallback(()=>setToast(null), [])
-  const notify = (message,error=false)=>setToast({message,error})
-  const {requests, live, refresh, error} = useQueue(shop,setShop)
-  async function logout() {
-    await api('logout','POST')
-    location.replace('/login')
-  }
-  function signOut() {
-    if (shop.demo) setLeaving(true)
-    else logout().catch(e=>notify(e.message,true))
-  }
-  function select(request) {
-    if (path!=='/') location.assign('/#'+request.id)
-    else setSelected(request.id)
-  }
+  const [selected, setSelected] = useState(() => location.hash.slice(1))
+  const hostRef = useRef(null)
+  const shopNameRef = useRef(initial.name)
+  shopNameRef.current = shop.name
+  const wakeActive = useWakeLock()
+
+  const dismiss = useCallback(() => setToast(null), [])
+  const notify = useCallback((message, error = false) => setToast({ message, error }), [])
+
+  const navigate = useCallback(href => {
+    const clean = href.replace(/\/+$/, '') || '/'
+    if (normalizePath() !== clean) {
+      history.pushState(null, '', clean)
+    }
+    setPath(clean)
+  }, [])
+
+  const refresh = useCallback(async () => {
+    try {
+      const items = await listRequests()
+      setRequests(items)
+    } catch (err) {
+      notify(err.message || 'Could not load queue.', true)
+    }
+  }, [notify])
+
+  const reconnectHost = useCallback(() => {
+    hostRef.current?.reconnect()
+  }, [])
+
   useEffect(() => {
-    const reset = () => location.replace('/login')
-    window.addEventListener('session-expired',reset)
-    document.title = (path==='/'?'Print queue':nav.find(item=>item[0]===path)?.[2] || 'Dashboard') + ' · PrintDrop'
-    return ()=>window.removeEventListener('session-expired',reset)
-  },[])
+    const onPop = () => setPath(normalizePath())
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  useEffect(() => {
+    document.title = (path === '/' ? 'Print queue' : nav.find(item => item[0] === path)?.[2] || 'Dashboard') + ' · PrintDrop'
+  }, [path])
+
+  // Load initial queue, subscribe to other tabs, and auto-purge expired entries.
+  useEffect(() => {
+    refresh()
+    const unsubscribe = subscribeSync(topic => {
+      if (topic === 'requests') refresh()
+      if (topic === 'shop') {
+        const latest = getShop()
+        if (latest) setShop(latest)
+      }
+    })
+    const timer = setInterval(() => {
+      purgeExpired().then(removed => { if (removed > 0) refresh() }).catch(() => {})
+    }, 60_000)
+    return () => {
+      unsubscribe()
+      clearInterval(timer)
+    }
+  }, [refresh])
+
+  // Keep the PeerJS host alive across client-side tab switches (/, /qr, /settings).
+  useEffect(() => {
+    const host = createShopHost({
+      token: shop.token,
+      getShopName: () => shopNameRef.current,
+      verifyFile: inspectFile,
+      onStatus: (status, message) => {
+        setHostStatus(status)
+        setHostError(message || '')
+      },
+      onReceive: async payload => {
+        // Files were already verified inside verifyFile() above.
+        const record = await addRequest(payload, { skipInspect: true })
+        await refresh()
+        notify('New request from ' + record.customer)
+        return record
+      },
+    })
+    hostRef.current = host
+    return () => {
+      host.destroy()
+      hostRef.current = null
+    }
+  }, [shop.token, refresh, notify])
+
+  function select(request) {
+    setSelected(request.id)
+    if (path !== '/') navigate('/')
+  }
+
+  const live = hostStatus === 'live'
   return <>
-    <Header {...{shop,requests,signOut,select}}/>
-    {error && <div className="connection wrap"><ErrorText error={error}/><button className="btn" onClick={refresh}>Retry</button></div>}
-    {path === '/settings' ? <Settings {...{shop, setShop, notify, signOut}}/>
-      : path === '/qr' ? <ShopQR shop={shop} notify={notify}/>
-      : <Queue {...{requests,live,refresh,shop,notify,selected,setSelected}}/>}
-    {leaving && <Confirm title="Leave demo shop?" action="Sign out" message="This will permanently remove the demo shop and its files, including any new requests." onClose={()=>setLeaving(false)} onConfirm={logout}/>}
-    <Toast toast={toast} dismiss={dismiss}/>
+    <Header {...{ shop, path, navigate, requests, select }} />
+    {hostStatus === 'taken' && (
+      <div className="connection wrap">
+        <div className="notice" role="status" style={{ marginTop: 0, width: '100%', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span>{hostError} Changes still sync locally between tabs.</span>
+          <button type="button" className="btn" onClick={reconnectHost}><RefreshCw size={15} />Reconnect</button>
+        </div>
+      </div>
+    )}
+    {path === '/settings' ? <Settings {...{ shop, setShop, notify, refresh, navigate }} />
+      : path === '/qr' ? <ShopQR {...{ shop, live, hostStatus, hostError, reconnectHost, wakeActive, notify }} />
+      : <Queue {...{ requests, live, hostStatus, refresh, shop, notify, selected, setSelected, navigate }} />}
+    <Toast toast={toast} dismiss={dismiss} />
   </>
 }
 
 function App() {
-  const [shop,setShop] = useState(undefined)
-  const [error,setError] = useState('')
-  useEffect(()=>{
-    async function start() {
-      let {shop} = await api('session')
-      if (!shop && path==='/' && isLocal(location.href) && !localStorage.getItem('visited')) {
-        shop = (await api('demo','POST')).shop
-      }
-      localStorage.setItem('visited','1')
-      if (!shop && !authPage) return location.replace('/login')
-      if (shop && !shop.demo && authPage) return location.replace('/')
-      setShop(shop)
+  const [shop, setShop] = useState(undefined)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    const current = normalizePath()
+    if (current === '/login' || current === '/register') {
+      history.replaceState(null, '', '/')
     }
-    start().catch(e=>setError(e.message))
-  },[])
-  if (shop===undefined) return <Loading error={error}/>
-  if (authPage) return <Auth register={path==='/register'} demo={shop?.demo}/>
-  return <Workspace initial={shop}/>
+    initializeWorkspace()
+      .then(setShop)
+      .catch(e => setError(e.message || 'Could not initialize local storage.'))
+  }, [])
+  if (shop === undefined) return <Loading error={error} />
+  return <Workspace initial={shop} />
 }
 
-const upload = path.match(/^\/s\/([^/]+)$/)
-createRoot(document.getElementById('root')).render(upload ? <Upload token={upload[1]}/> : <App/>)
+const initialPath = normalizePath()
+const upload = initialPath.match(/^\/s\/([^/]+)$/)
+createRoot(document.getElementById('root')).render(
+  upload ? <Upload token={safeDecodeSegment(upload[1])} /> : <App />
+)

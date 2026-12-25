@@ -72,6 +72,13 @@
 .additional .field {margin-top:14px}
 .privacy {display:flex;gap:6px;font-size:12px;color:#69778b;line-height:1.55}
 .upload-form>.privacy {margin-top:-5px}
+.transfer-progress {display:flex;flex-direction:column;gap:7px;background:#f3f7ff;border:1px solid #d7e5ff;border-radius:10px;padding:11px 13px;font-size:12.5px;color:#224dd1}
+.transfer-progress>div {display:flex;justify-content:space-between;align-items:center}
+.transfer-progress progress {width:100%;height:7px;border:0;border-radius:99px;overflow:hidden;background:#dce6ff}
+.transfer-progress progress::-webkit-progress-bar {background:#dce6ff;border-radius:99px}
+.transfer-progress progress::-webkit-progress-value {background:var(--blue);border-radius:99px}
+.transfer-progress progress::-moz-progress-bar {background:var(--blue);border-radius:99px}
+.cancel-link {color:var(--red);font-weight:560;margin-left:8px;text-decoration:underline;text-underline-offset:2px}
 .receipt {display:flex;flex-direction:column;gap:15px;align-items:center;text-align:center}
 .receipt p {overflow-wrap:anywhere;max-width:100%}
 .receipt>svg {color:#0ba374;margin-top:9px}

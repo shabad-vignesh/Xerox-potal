@@ -1,9 +1,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { Check, CircleAlert, LoaderCircle, X } from 'lucide-react'
 
-export function Logo({linked = true}) {
+export function Logo({linked = true, onClick}) {
   const logo = <><img src="/mark.svg" alt="" width="36" height="36"/>PrintDrop</>
-  return linked ? <a className="brand" href="/">{logo}</a> : <span className="brand">{logo}</span>
+  return linked ? <a className="brand" href="/" onClick={onClick}>{logo}</a> : <span className="brand">{logo}</span>
 }
 
 export function Spinner({label = 'Loading'}) {

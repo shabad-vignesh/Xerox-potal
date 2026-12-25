@@ -1,19 +1,17 @@
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import { getFileBlob } from './store'
+export { pageNumbers } from './validate'
 
-// Document URLs, the PDF worker and any pending network request all share
+// Document URLs, the PDF worker and any pending local read all share
 // the lifetime of the selected file in the preview.
 export async function loadFile(file, signal) {
-  const response = await fetch('/api/files/' + encodeURIComponent(file.id), {
-    cache: 'no-store',
-    signal,
-  })
-  if (!response.ok) {
-    if (response.status === 401) window.dispatchEvent(new Event('session-expired'))
-    throw Object.assign(new Error('Unable to load file'), { status: response.status })
+  const blob = await getFileBlob(file.id)
+  signal.throwIfAborted()
+  if (!blob) {
+    throw Object.assign(new Error('Unable to load file'), { status: 404 })
   }
+
   if (file.type !== 'application/pdf') {
-    const blob = await response.blob()
-    signal.throwIfAborted()
     const image = new Image()
     image.src = URL.createObjectURL(blob)
     signal.addEventListener('abort', () => URL.revokeObjectURL(image.src), { once: true })
@@ -21,34 +19,20 @@ export async function loadFile(file, signal) {
     return { image, count: 1 }
   }
 
-  const [pdfjs, data] = await Promise.all([import('pdfjs-dist'), response.arrayBuffer()])
+  const [pdfjs, data] = await Promise.all([import('pdfjs-dist'), blob.arrayBuffer()])
   signal.throwIfAborted()
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
   const task = pdfjs.getDocument({
-    data, isEvalSupported: false, stopAtErrors: true,
-    cMapUrl: '/pdfjs/cmaps/', cMapPacked: true,
+    data,
+    isEvalSupported: false,
+    stopAtErrors: true,
+    cMapUrl: '/pdfjs/cmaps/',
+    cMapPacked: true,
     standardFontDataUrl: '/pdfjs/standard_fonts/',
   })
   signal.addEventListener('abort', () => task.destroy(), { once: true })
   const pdf = await task.promise
   return { pdf, count: pdf.numPages }
-}
-
-// Bad ranges must never silently print the entire document.
-export function pageNumbers(value, count) {
-  if (!value.trim() || /^all( pages)?$/i.test(value.trim())) {
-    return Array.from({ length: count }, (_, i) => i + 1)
-  }
-  const pages = new Set()
-  for (const part of value.split(',')) {
-    const match = part.trim().match(/^(\d+)(?:\s*[-–]\s*(\d+))?$/)
-    if (!match) return null
-    const first = Number(match[1])
-    const last = Number(match[2] || match[1])
-    if (first < 1 || first > last || last > count) return null
-    for (let page = first; page <= last; page++) pages.add(page)
-  }
-  return [...pages]
 }
 
 export async function drawPage(canvas, pdf, number, signal, print = false) {

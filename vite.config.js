@@ -10,16 +10,15 @@ export default defineConfig({
     buildStart() {
       for (const folder of ['cmaps', 'standard_fonts']) {
         const dir = resolve('public/pdfjs', folder)
-        mkdirSync(dir, {recursive: true})
-        cpSync(resolve('node_modules/pdfjs-dist', folder), dir, {recursive: true})
+        mkdirSync(dir, { recursive: true })
+        cpSync(resolve('node_modules/pdfjs-dist', folder), dir, { recursive: true })
       }
     }
   }],
   server: {
-    host: '127.0.0.1',
+    host: true,
     port: 5173,
     strictPort: true,
-    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/data/**', '**/.runtime/**', '**/*.sqlite*'] },
-    proxy: { '/api': { target: 'http://127.0.0.1:' + (process.env.PORT || 3000), changeOrigin: false } }
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**'] },
   }
 })

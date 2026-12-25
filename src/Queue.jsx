@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowDownWideNarrow, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck,
   Clock3, Ellipsis, Eye, Files, Inbox, MessageSquareText, Plus, Printer,
@@ -6,7 +6,9 @@ import {
 } from 'lucide-react'
 import { fileSize, initials, labels, relativeTime } from './api'
 import { removeFile, removeRequest, setRequestStatus } from './store'
-import { Colour, Confirm, FileIcon, Modal, Popup, Spinner } from './UI'
+import { previewKind } from './validate'
+import { printFiles } from './print'
+import { Colour, Confirm, ErrorText, FileIcon, Modal, Popup, Spinner } from './UI'
 import { NewRequest } from './Upload'
 import Preview from './Preview'
 import StatusArt from './StatusArt'
@@ -87,9 +89,73 @@ function RequestRow({ item, actions }) {
   </tr>
 }
 
-function RequestDetails({ item, actions, onClose }) {
+function RequestDetails({ item, actions, onClose, notify }) {
   const { preview, remove, onStatus } = actions
-  return <Modal title="Request details" onClose={onClose} className="details">
+  const printHost = useRef(null)
+  const batchJob = useRef(null)
+  const printableFiles = item.files.filter(f => previewKind(f.type, f.name) !== 'other')
+  const showSelector = item.files.length > 1
+  const [selected, setSelected] = useState(() => new Set(printableFiles.map(f => f.id)))
+  const [batchProgress, setBatchProgress] = useState(null)
+  const [batchError, setBatchError] = useState('')
+
+  useEffect(() => {
+    const validIds = new Set(printableFiles.map(f => f.id))
+    setSelected(prev => {
+      const next = new Set([...prev].filter(id => validIds.has(id)))
+      return next.size === prev.size ? prev : next
+    })
+  }, [item.files])
+
+  useEffect(() => {
+    return () => batchJob.current?.abort()
+  }, [])
+
+  const allSelected = printableFiles.length > 0 && printableFiles.every(f => selected.has(f.id))
+  const selectedFiles = item.files.filter(f => selected.has(f.id))
+  const busy = batchProgress !== null
+
+  function toggleFile(id) {
+    setBatchError('')
+    setSelected(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  function toggleAll() {
+    setBatchError('')
+    setSelected(allSelected ? new Set() : new Set(printableFiles.map(f => f.id)))
+  }
+
+  async function printSelected() {
+    if (!selectedFiles.length || busy) return
+    batchJob.current?.abort()
+    const controller = new AbortController()
+    batchJob.current = controller
+    setBatchError('')
+    setBatchProgress({ fileIndex: 1, fileCount: selectedFiles.length, name: selectedFiles[0].name, page: 1 })
+    try {
+      const { printed } = await printFiles({
+        files: selectedFiles,
+        host: printHost.current,
+        signal: controller.signal,
+        onProgress: setBatchProgress,
+      })
+      notify?.(printed === 1 ? 'Opened print dialog for 1 file' : `Opened print dialog for ${printed} files`)
+    } catch (err) {
+      if (!controller.signal.aborted) {
+        setBatchError(err?.message || 'Could not prepare the selected files for printing.')
+      }
+    } finally {
+      if (batchJob.current === controller) setBatchProgress(null)
+    }
+  }
+
+  return <Modal title="Request details" onClose={() => { if (!busy) onClose() }} busy={busy} className="details">
+    <div ref={printHost} />
     <div className="details-title">
       <div><h3>{item.customer}</h3><p>{new Date(item.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</p></div>
       <Status {...{ item, onStatus }} />
@@ -98,19 +164,62 @@ function RequestDetails({ item, actions, onClose }) {
       <div><Colour value={item.color} /><span>{item.copies} {item.copies === 1 ? 'copy' : 'copies'}</span><span>{item.pages ? 'Pages ' + item.pages : 'All pages'}</span></div>
       {item.notes && <p>{item.notes}</p>}
     </div>
-    <h3>Files ({item.files.length})</h3>
-    {item.files.map(file => <div className="detail-file" key={file.id}>
-      <FileIcon type={file.type} name={file.name} />
-      <button className="filename" onClick={() => preview(item, file)} title={file.name}><span className="cut">{file.name}</span>
-        <small>{fileSize(file.size)}{file.type === 'application/pdf' && file.pageCount ? ' · ' + file.pageCount + (file.pageCount === 1 ? ' page' : ' pages') : ''}</small>
-      </button>
-      <button className="icon-btn" title="Preview" aria-label={'Preview ' + file.name} onClick={() => preview(item, file)}><Eye size={17} /></button>
-      <button className="icon-btn" title="Print" aria-label={'Print ' + file.name} onClick={() => preview(item, file, true)}><Printer size={17} /></button>
-      <button className="icon-btn" title="Delete" aria-label={'Delete ' + file.name} onClick={() => remove(item, file)}><Trash2 size={17} /></button>
-    </div>)}
+    <div className="files-head">
+      <h3>Files ({item.files.length})</h3>
+      {showSelector && printableFiles.length > 0 && (
+        <button type="button" className="text-btn select-all-btn" disabled={busy} onClick={toggleAll}>
+          {allSelected ? 'Deselect all' : `Select all (${printableFiles.length})`}
+        </button>
+      )}
+    </div>
+    {item.files.map(file => {
+      const canPrint = previewKind(file.type, file.name) !== 'other'
+      const checked = selected.has(file.id)
+      return <div className="detail-file" key={file.id}>
+        {showSelector && (
+          <input type="checkbox" className="file-check"
+            checked={canPrint && checked}
+            disabled={!canPrint || busy}
+            title={canPrint ? (checked ? 'Deselect ' : 'Select ') + file.name : 'Download this file to print'}
+            aria-label={'Select ' + file.name}
+            onChange={() => toggleFile(file.id)} />
+        )}
+        <FileIcon type={file.type} name={file.name} />
+        <button className="filename" onClick={() => preview(item, file)} title={file.name} disabled={busy}><span className="cut">{file.name}</span>
+          <small>{fileSize(file.size)}{file.type === 'application/pdf' && file.pageCount ? ' · ' + file.pageCount + (file.pageCount === 1 ? ' page' : ' pages') : ''}{!canPrint ? ' · Download to print' : ''}</small>
+        </button>
+        <button className="icon-btn" title="Preview" aria-label={'Preview ' + file.name} disabled={busy} onClick={() => preview(item, file)}><Eye size={17} /></button>
+        <button className="icon-btn" title={canPrint ? 'Print' : 'Download'} aria-label={(canPrint ? 'Print ' : 'Download ') + file.name} disabled={busy} onClick={() => preview(item, file, canPrint)}><Printer size={17} /></button>
+        <button className="icon-btn" title="Delete" aria-label={'Delete ' + file.name} disabled={busy} onClick={() => remove(item, file)}><Trash2 size={17} /></button>
+      </div>
+    })}
+    {showSelector && printableFiles.length > 0 && (
+      <div className="batch-print-bar">
+        {busy ? (
+          <>
+            <span className="batch-status" role="status">
+              <Spinner label="Preparing print" />
+              <span>Preparing file {batchProgress.fileIndex} of {batchProgress.fileCount}{batchProgress.pages > 1 ? ` · page ${batchProgress.page}/${batchProgress.pages}` : ''}…</span>
+            </span>
+            <button type="button" className="btn" onClick={() => batchJob.current?.abort()}><X size={15} />Cancel</button>
+          </>
+        ) : (
+          <button type="button" className="btn primary wide" disabled={!selectedFiles.length} onClick={printSelected}>
+            <Printer size={17} />
+            {!selectedFiles.length ? 'Select files to print'
+              : allSelected ? `Print all (${selectedFiles.length})`
+                : `Print selected (${selectedFiles.length})`}
+          </button>
+        )}
+      </div>
+    )}
+    {showSelector && printableFiles.length < item.files.length && (
+      <p className="batch-hint">Non-printable files (like DOCX/ZIP) can be opened individually to download.</p>
+    )}
+    <ErrorText error={batchError} />
     <div className="dialog-buttons">
-      <button className="btn destructive" onClick={() => remove(item)}><Trash2 size={16} />Delete request</button>
-      {item.status !== 'completed' && <button className="btn primary" onClick={() => onStatus(item, 'completed')}><Check size={17} />Mark completed</button>}
+      <button className="btn destructive" disabled={busy} onClick={() => remove(item)}><Trash2 size={16} />Delete request</button>
+      {item.status !== 'completed' && <button className={showSelector && printableFiles.length > 0 ? 'btn' : 'btn primary'} disabled={busy} onClick={() => onStatus(item, 'completed')}><Check size={17} />Mark completed</button>}
     </div>
   </Modal>
 }
@@ -214,7 +323,7 @@ export default function Queue({ shop, requests, refresh, live, hostStatus, notif
     {panel?.kind === 'new' && <NewRequest shop={shop} onClose={close} onDone={({ name }) => {
       close(); reset(); refresh(); notify('Added ' + name + ' to the queue')
     }} />}
-    {active && panel?.kind === 'details' && <RequestDetails item={active} actions={actions} onClose={close} />}
+    {active && panel?.kind === 'details' && <RequestDetails item={active} actions={actions} onClose={close} notify={notify} />}
     {active && panel?.kind === 'preview' && <Preview request={active} fileId={panel.fileId} autoPrint={panel.autoPrint}
       onClose={() => panel.fromDetails ? actions.details(active) : close()} />}
     {active && panel?.kind === 'delete' && <Confirm title={panel.file ? 'Delete file?' : 'Delete request?'}

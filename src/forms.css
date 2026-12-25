@@ -19,6 +19,15 @@
 .detail-file .filename {text-align:left;min-width:0;flex:1;font-weight:540;margin-left:4px}
 .detail-file small {display:block;margin-top:2px;font-weight:420}
 .detail-file .icon-btn:last-child:hover {color:var(--red)}
+.files-head {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
+.select-all-btn {font-size:12.5px}
+.file-check {width:17px;height:17px;margin:0 4px 0 0;accent-color:var(--blue);cursor:pointer;flex:none}
+.file-check:disabled {cursor:not-allowed;opacity:.45}
+.batch-print-bar {display:flex;align-items:center;gap:10px;margin-top:16px}
+.batch-status {display:flex;align-items:center;gap:9px;flex:1;font-size:13px;color:var(--muted);min-width:0}
+.batch-status span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.batch-hint {font-size:12px;margin-top:8px;color:var(--muted)}
+.details .error {margin-top:12px}
 .details .dialog-buttons {justify-content:space-between}
 .toast {position:fixed;z-index:100;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:94vw;padding:13px 14px 13px 18px;border-radius:11px;background:#1e2a40;color:white;box-shadow:0 7px 30px #15213d24;font-size:13.5px;overflow-wrap:anywhere}
 .toast>svg {color:#76f3c8}

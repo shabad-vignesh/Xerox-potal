@@ -58,7 +58,7 @@ function RequestRow({ item, actions }) {
     <td className="documents">
       <div>
         <button onClick={() => preview(item, file)} title={'Preview ' + file.name}>
-          <FileIcon type={file.type} /><span className="cut">{file.name}</span>
+          <FileIcon type={file.type} name={file.name} /><span className="cut">{file.name}</span>
         </button>
         {more > 0 && <button className="extra" title="View all files" onClick={() => details(item)}>+{more}</button>}
       </div>
@@ -100,7 +100,7 @@ function RequestDetails({ item, actions, onClose }) {
     </div>
     <h3>Files ({item.files.length})</h3>
     {item.files.map(file => <div className="detail-file" key={file.id}>
-      <FileIcon type={file.type} />
+      <FileIcon type={file.type} name={file.name} />
       <button className="filename" onClick={() => preview(item, file)} title={file.name}><span className="cut">{file.name}</span>
         <small>{fileSize(file.size)}{file.type === 'application/pdf' && file.pageCount ? ' · ' + file.pageCount + (file.pageCount === 1 ? ' page' : ' pages') : ''}</small>
       </button>

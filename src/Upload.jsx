@@ -138,7 +138,7 @@ function UploadForm({ token, internal, clientRef, onSubmit, busy, setBusy }) {
       <div className="field">
         <span>Files <span className="muted">({files.length}/5)</span></span>
         {files.length < 5 && <>
-          <input type="file" ref={picker} hidden multiple accept="application/pdf,image/jpeg,image/png,.pdf,.jpg,.jpeg,.png"
+          <input type="file" ref={picker} hidden multiple
             onChange={event => { addFiles(event.target.files); event.target.value = '' }} />
           <button type="button" className={'dropzone' + (drag ? ' dragging' : '') + (files.length ? ' compact' : '')}
             onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
@@ -146,11 +146,11 @@ function UploadForm({ token, internal, clientRef, onSubmit, busy, setBusy }) {
             onClick={() => picker.current.click()}>
             {checking ? <Spinner label="Checking files" /> : <CloudUpload size={files.length ? 20 : 29} strokeWidth={1.8} />}
             <span>{checking ? 'Checking files…' : files.length ? 'Add more files' : 'Choose files'}{!checking && <span className="drag-hint"> or drag them here</span>}</span>
-            {!files.length && !checking && <small>PDF, JPG or PNG · 10 MB each, 25 MB total</small>}
+            {!files.length && !checking && <small>Any file type · 10 MB each, 25 MB total</small>}
           </button>
         </>}
         {files.map(file => <div className="added-file" key={file.id}>
-          <FileIcon type={file.type} /><span className="cut">{file.name}</span>
+          <FileIcon type={file.type} name={file.name} /><span className="cut">{file.name}</span>
           <small>{fileSize(file.size)}{file.type === 'application/pdf' && file.pageCount ? ' · ' + file.pageCount + 'p' : ''}</small>
           <button type="button" className="icon-btn" aria-label={'Remove ' + file.name}
             onClick={() => { setFiles(files.filter(f => f.id !== file.id)); setError('') }}><X size={17} /></button>

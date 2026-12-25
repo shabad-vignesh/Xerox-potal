@@ -165,6 +165,11 @@ tr:nth-child(6n) .avatar {background:#e2e6ff;color:#4e54bf}
 .file-icon.pdf {color:#ef4d51}
 .file-icon.jpg {color:#3683f3}
 .file-icon.png {color:#8b64e8}
+.file-icon.doc {color:#2b5ce6}
+.file-icon.xls {color:#0f8c5c}
+.file-icon.ppt {color:#dc5d1e}
+.file-icon.zip {color:#b97a0c}
+.file-icon.other {color:#5d6b82}
 .prefs>button {gap:7px;letter-spacing:-.15px;white-space:nowrap}
 .prefs svg {color:#8693a8}
 .separator {color:#8791a3}

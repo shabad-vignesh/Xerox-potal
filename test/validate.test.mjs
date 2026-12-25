@@ -7,11 +7,13 @@ import {
   MAX_TOTAL_SIZE,
   cleanText,
   detectMimeFromBytes,
+  fileExtension,
   generateShopToken,
   isExpired,
   isValidToken,
   mimeFromFileName,
   pageNumbers,
+  previewKind,
   sanitizeFileName,
   validateFileListMeta,
   validateRequestMeta,
@@ -25,13 +27,25 @@ test('detectMimeFromBytes recognizes PDF, PNG, JPEG and rejects forged headers',
   assert.equal(detectMimeFromBytes(new Uint8Array([0x89, 0x50])), null)
 })
 
-test('mimeFromFileName and sanitizeFileName handle extensions, Unicode and unsafe names', () => {
+test('mimeFromFileName supports all file types safely and sanitizeFileName blocks unsafe names', () => {
   assert.equal(mimeFromFileName('Resume.PDF'), 'application/pdf')
   assert.equal(mimeFromFileName('photo.jpg'), 'image/jpeg')
-  assert.equal(mimeFromFileName('photo.jpeg'), 'image/jpeg')
-  assert.equal(mimeFromFileName('poster.png'), 'image/png')
-  assert.equal(mimeFromFileName('script.exe'), null)
-  assert.equal(mimeFromFileName('noext'), null)
+  assert.equal(mimeFromFileName('photo.webp'), 'image/webp')
+  assert.equal(mimeFromFileName('notes.docx'), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
+  assert.equal(mimeFromFileName('sheet.xlsx'), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+  assert.equal(mimeFromFileName('readme.txt'), 'text/plain')
+  assert.equal(mimeFromFileName('archive.zip'), 'application/zip')
+  assert.equal(mimeFromFileName('noext'), 'application/octet-stream')
+  // Active web content is neutralized to non-executable download type.
+  assert.equal(mimeFromFileName('page.html', 'text/html'), 'application/octet-stream')
+  assert.equal(mimeFromFileName('vector.svg', 'image/svg+xml'), 'application/octet-stream')
+  assert.equal(fileExtension('deck.PPTX'), 'pptx')
+  assert.equal(fileExtension('Makefile'), '')
+
+  assert.equal(previewKind('application/pdf'), 'pdf')
+  assert.equal(previewKind('image/webp'), 'image')
+  assert.equal(previewKind('text/plain'), 'text')
+  assert.equal(previewKind('application/zip'), 'other')
 
   assert.equal(sanitizeFileName('படிவம்.jpg'), 'படிவம்.jpg')
   assert.throws(() => sanitizeFileName('../evil.pdf'))
@@ -57,10 +71,13 @@ test('cleanText and validateRequestMeta enforce limits and valid values', () => 
   assert.throws(() => validateRequestMeta({ customer: 'A', color: 'bw', copies: '1.5' }))
 })
 
-test('validateFileListMeta checks count, extension, empty, per-file and total size', () => {
+test('validateFileListMeta allows any file type while enforcing count, empty and size limits', () => {
   assert.match(validateFileListMeta([]), /Choose/)
   assert.match(validateFileListMeta(Array(6).fill({ name: 'a.pdf', size: 10 })), /up to 5/)
-  assert.match(validateFileListMeta([{ name: 'a.txt', size: 10 }]), /PDF, JPG and PNG/)
+  assert.equal(validateFileListMeta([{ name: 'a.txt', size: 10 }]), null)
+  assert.equal(validateFileListMeta([{ name: 'report.docx', size: 1024 }]), null)
+  assert.equal(validateFileListMeta([{ name: 'archive.zip', size: 2048 }]), null)
+  assert.equal(validateFileListMeta([{ name: 'noext', size: 512 }]), null)
   assert.match(validateFileListMeta([{ name: 'a.pdf', size: 0 }]), /empty/)
   assert.match(validateFileListMeta([{ name: 'a.pdf', size: MAX_FILE_SIZE + 1 }]), /10 MB/)
   assert.match(validateFileListMeta([

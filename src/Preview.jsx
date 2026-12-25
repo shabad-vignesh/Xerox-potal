@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  Check, ChevronLeft, ChevronRight, FileText, Image as ImageIcon, LoaderCircle,
+  Check, ChevronLeft, ChevronRight, Download, LoaderCircle,
   Maximize, Minus, Plus, Printer, UserRound, X,
 } from 'lucide-react'
 import { fileSize } from './api'
-import { drawPage, loadFile, pageNumbers, printFile } from './print'
+import { FileIcon } from './UI'
+import { downloadFile, drawPage, loadFile, pageNumbers, printFile } from './print'
 import './preview.css'
 
 function Tool({ icon: Icon, label, ...props }) {
@@ -52,15 +53,13 @@ function Page({ source, number, zoom, name }) {
 function FileList({ files, active, onSelect, busy }) {
   return <div className="pv-files">
     {files.map(file => {
-      const pdf = file.type === 'application/pdf'
-      const Icon = pdf ? FileText : ImageIcon
       const Tag = files.length > 1 ? 'button' : 'div'
       const selected = active.id === file.id
       const props = files.length > 1 ? {
         type: 'button', disabled: busy, 'aria-pressed': selected, onClick: () => onSelect(file.id),
       } : {}
       return <Tag key={file.id} className="pv-file" {...props}>
-        <Icon size={20} color={pdf ? '#db4545' : '#8456d3'} />
+        <FileIcon type={file.type} name={file.name} />
         <span>{file.name}<small>{fileSize(file.size)}</small></span>
         {files.length > 1 && selected && <Check color="var(--blue)" size={16} />}
       </Tag>
@@ -77,7 +76,8 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
   const [progress, setProgress] = useState(null)
   const [printError, setPrintError] = useState('')
   const job = useRef(null)
-  const pdf = file.type === 'application/pdf'
+  const pdf = source?.kind === 'pdf'
+  const printable = source && source.kind !== 'other'
   const pages = source && pageNumbers(pdf ? range : '', source.count)
   const busy = progress !== null
 
@@ -96,7 +96,7 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
   }, [file.id])
 
   async function print() {
-    if (!pages || busy) return
+    if (!printable || !pages || busy) return
     job.current?.abort()
     const controller = new AbortController()
     job.current = controller
@@ -117,7 +117,7 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
   useEffect(() => {
     if (source && automatic.current) {
       automatic.current = false
-      print()
+      if (source.kind !== 'other') print()
     }
   }, [source])
 
@@ -126,7 +126,7 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
   return <>
     <div className="pv-body">
       <section className="pv-view" aria-label="Document preview">
-        <div className="pv-toolbar">
+        {source && (source.kind === 'pdf' || source.kind === 'image') && <div className="pv-toolbar">
           <div>
             <Tool icon={ChevronLeft} label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)} />
             <span aria-live="polite">{page} / {source?.count || '–'}</span>
@@ -138,10 +138,19 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
             <Tool icon={Plus} label="Zoom in" disabled={zoom >= 300} onClick={() => setZoom(zoom + 25)} />
             <Tool icon={Maximize} label="Fit to window" onClick={() => setZoom(100)} />
           </div>
-        </div>
-        {error ? <p role="alert">{error}</p> : source
-          ? <Page key={page} source={source} number={page} zoom={zoom} name={file.name} />
-          : <LoaderCircle className="pv-spin" aria-label="Loading file" />}
+        </div>}
+        {error ? <p role="alert">{error}</p>
+          : !source ? <LoaderCircle className="pv-spin" aria-label="Loading file" />
+            : source.kind === 'text' ? <div className="pv-text-view"><pre>{source.text}</pre></div>
+              : source.kind === 'other' ? <div className="pv-download-card">
+                <FileIcon type={file.type} name={file.name} />
+                <h3>{file.name}</h3>
+                <p>{fileSize(file.size)} · Download this file to open and print it with its app.</p>
+                <button type="button" className="pv-action" onClick={() => downloadFile(source.blob, file.name)}>
+                  <Download size={17} />Download file
+                </button>
+              </div>
+                : <Page key={page} source={source} number={page} zoom={zoom} name={file.name} />}
       </section>
       <aside className="pv-info">
         <h3>{request.files.length === 1 ? 'File' : 'Files (' + request.files.length + ')'}</h3>
@@ -161,13 +170,16 @@ function DocumentView({ request, file, onSelect, automatic, dialog }) {
     </div>
     <footer className="pv-footer">
       <div aria-live="polite">
-        {printError ? <p role="alert">{printError}</p> : busy
-          ? <p>Preparing {pdf ? 'page ' + progress : 'image'} for printing…</p>
-          : <p>Choose <strong>{copies}</strong> and <strong>{mode.toLowerCase()}</strong> in the print dialog.</p>}
+        {printError ? <p role="alert">{printError}</p>
+          : source?.kind === 'other' ? <p>Download to print with the appropriate app. Use <strong>{copies}</strong> and <strong>{mode.toLowerCase()}</strong>.</p>
+            : busy ? <p>Preparing {pdf ? 'page ' + progress : source?.kind === 'text' ? 'document' : 'image'} for printing…</p>
+              : <p>Choose <strong>{copies}</strong> and <strong>{mode.toLowerCase()}</strong> in the print dialog.</p>}
       </div>
-      {busy
-        ? <button type="button" className="pv-action" onClick={() => job.current.abort()}><X size={17} />Cancel</button>
-        : <button type="button" className="pv-action" disabled={!pages} onClick={print}><Printer size={18} />Print file</button>}
+      {source?.kind === 'other'
+        ? <button type="button" className="pv-action" onClick={() => downloadFile(source.blob, file.name)}><Download size={18} />Download file</button>
+        : busy
+          ? <button type="button" className="pv-action" onClick={() => job.current.abort()}><X size={17} />Cancel</button>
+          : <button type="button" className="pv-action" disabled={!printable || !pages} onClick={print}><Printer size={18} />Print file</button>}
     </footer>
   </>
 }

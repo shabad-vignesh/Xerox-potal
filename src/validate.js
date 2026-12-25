@@ -12,11 +12,81 @@ const EXT_TO_MIME = new Map([
   ['png', 'image/png'],
   ['jpg', 'image/jpeg'],
   ['jpeg', 'image/jpeg'],
+  ['webp', 'image/webp'],
+  ['gif', 'image/gif'],
+  ['bmp', 'image/bmp'],
+  ['avif', 'image/avif'],
+  ['txt', 'text/plain'],
+  ['md', 'text/plain'],
+  ['log', 'text/plain'],
+  ['csv', 'text/csv'],
+  ['tsv', 'text/plain'],
+  ['json', 'application/json'],
+  ['doc', 'application/msword'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['xls', 'application/vnd.ms-excel'],
+  ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ['ppt', 'application/vnd.ms-powerpoint'],
+  ['pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
+  ['odt', 'application/vnd.oasis.opendocument.text'],
+  ['ods', 'application/vnd.oasis.opendocument.spreadsheet'],
+  ['odp', 'application/vnd.oasis.opendocument.presentation'],
+  ['rtf', 'application/rtf'],
+  ['zip', 'application/zip'],
+  ['rar', 'application/vnd.rar'],
+  ['7z', 'application/x-7z-compressed'],
 ])
 
-export function mimeFromFileName(name) {
-  const match = /\.([a-z]+)$/i.exec(String(name ?? '').trim())
-  return match ? EXT_TO_MIME.get(match[1].toLowerCase()) ?? null : null
+const RASTER_IMAGE_TYPES = new Set([
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/gif',
+  'image/bmp',
+  'image/avif',
+])
+
+const TEXT_PREVIEW_TYPES = new Set([
+  'text/plain',
+  'text/csv',
+  'application/json',
+])
+
+export function fileExtension(name) {
+  const clean = String(name ?? '').trim()
+  const idx = clean.lastIndexOf('.')
+  if (idx <= 0 || idx === clean.length - 1) return ''
+  return clean.slice(idx + 1).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6)
+}
+
+export function mimeFromFileName(name, fallbackMime = '') {
+  const ext = fileExtension(name)
+  if (ext && EXT_TO_MIME.has(ext)) return EXT_TO_MIME.get(ext)
+  // Never store active web content types for inline rendering.
+  if (ext === 'html' || ext === 'htm' || ext === 'xhtml' || ext === 'svg' || ext === 'js' || ext === 'mjs') {
+    return 'application/octet-stream'
+  }
+  const safe = String(fallbackMime || '').split(';')[0].trim().toLowerCase()
+  if (safe && (RASTER_IMAGE_TYPES.has(safe) || safe === 'application/pdf' || TEXT_PREVIEW_TYPES.has(safe))) {
+    return safe
+  }
+  return 'application/octet-stream'
+}
+
+export function isRasterImageType(type) {
+  return RASTER_IMAGE_TYPES.has(type)
+}
+
+export function isTextPreviewType(type) {
+  return TEXT_PREVIEW_TYPES.has(type)
+}
+
+export function previewKind(type, name = '') {
+  const resolved = type || mimeFromFileName(name)
+  if (resolved === 'application/pdf') return 'pdf'
+  if (isRasterImageType(resolved)) return 'image'
+  if (isTextPreviewType(resolved)) return 'text'
+  return 'other'
 }
 
 export function cleanText(value, label, maxLength, required = true) {
@@ -38,7 +108,7 @@ export function sanitizeFileName(raw) {
   return name
 }
 
-// Sniff magic bytes to reject disguised or corrupted files without a server.
+// Sniff magic bytes to validate PDF, PNG and JPEG payloads when they claim those types.
 export function detectMimeFromBytes(bytes) {
   const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
   if (view.length >= 5 &&
@@ -77,10 +147,9 @@ export function validateRequestMeta({ customer, color = 'bw', copies = '1', page
 }
 
 export function validateFileListMeta(files) {
-  if (!files?.length) return 'Choose a PDF, JPG or PNG file.'
+  if (!files?.length) return 'Choose at least one file.'
   if (files.length > MAX_FILES) return 'Select up to ' + MAX_FILES + ' files per request.'
   for (const file of files) {
-    if (!mimeFromFileName(file.name)) return 'Only PDF, JPG and PNG files are supported.'
     if (!file.size) return 'One of the files is empty. Please choose a different file.'
     if (file.size > MAX_FILE_SIZE) return 'Each file must be 10 MB or smaller.'
   }

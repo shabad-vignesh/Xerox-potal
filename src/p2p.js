@@ -114,8 +114,7 @@ export function createShopHost({ token, getShopName, onStatus, onReceive, verify
 
         if (message.type === 'file-start') {
           const name = sanitizeFileName(message.name)
-          const type = mimeFromFileName(name)
-          if (!type) throw new Error('Only PDF, JPG and PNG files are supported.')
+          const type = mimeFromFileName(name, message.mime)
           const size = Number(message.size)
           if (!Number.isFinite(size) || size <= 0 || size > MAX_FILE_SIZE) {
             throw new Error('Each file must be 10 MB or smaller.')
@@ -159,11 +158,13 @@ export function createShopHost({ token, getShopName, onStatus, onReceive, verify
           incoming.currentFile = null
           const blob = new Blob(file.chunks, { type: file.type })
           file.chunks.length = 0
-          const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer())
-          if (detectMimeFromBytes(head) !== file.type) {
-            throw new Error('Only valid PDF, JPG and PNG files are supported.')
+          if (file.type === 'application/pdf') {
+            const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer())
+            if (detectMimeFromBytes(head) !== 'application/pdf') {
+              throw new Error('This PDF file appears corrupted or invalid.')
+            }
           }
-          // Re-verify full PDF/image integrity on the host instead of trusting sender metadata.
+          // Verify file integrity on the host (PDF/image decode or safe fallback for other types).
           let checked
           if (verifyFile) {
             const candidate = new File([blob], file.name, { type: file.type })
@@ -480,6 +481,7 @@ export function createCustomerClient(shopToken) {
       channel.send({
         type: 'file-start',
         name: file.name,
+        mime: file.type,
         size: file.size,
       })
       await waitForMessage(channel, m => m?.type === 'file-ready', CONNECT_TIMEOUT_MS, signal)

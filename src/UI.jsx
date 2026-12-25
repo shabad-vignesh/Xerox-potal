@@ -122,13 +122,26 @@ export function Toast({toast, dismiss}) {
   </div>
 }
 
-export function FileIcon({type}) {
-  const ext = type === 'application/pdf' ? 'pdf' : type === 'image/png' ? 'png' : 'jpg'
-  return <svg className={'file-icon '+ext} width="25" height="28" viewBox="0 0 25 28" fill="none" aria-hidden="true">
+export function FileIcon({type, name = ''}) {
+  const extFromName = name.includes('.') ? name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '') : ''
+  const label = (type === 'application/pdf' ? 'pdf'
+    : type === 'image/png' ? 'png'
+      : type === 'image/jpeg' ? 'jpg'
+        : extFromName || 'file').slice(0, 4)
+  const tone = label === 'pdf' ? 'pdf'
+    : ['jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'].includes(label) ? 'jpg'
+      : label === 'png' ? 'png'
+        : ['doc', 'docx', 'odt', 'rtf'].includes(label) ? 'doc'
+          : ['xls', 'xlsx', 'ods', 'csv', 'tsv'].includes(label) ? 'xls'
+            : ['ppt', 'pptx', 'odp'].includes(label) ? 'ppt'
+              : ['zip', 'rar', '7z', 'tar', 'gz'].includes(label) ? 'zip'
+                : 'other'
+  const fontSize = label.length >= 4 ? '6.2' : '7.7'
+  return <svg className={'file-icon '+tone} width="25" height="28" viewBox="0 0 25 28" fill="none" aria-hidden="true">
     <path d="M5 1.4h9.8l6 6V24q0 2.3-2.3 2.3H5q-2.3 0-2.3-2.3V3.7Q2.7 1.4 5 1.4Z" fill="currentColor" fillOpacity=".09" stroke="currentColor" strokeWidth="1.3"/>
     <path d="M14.5 1.8v4.3q0 1.8 1.8 1.8h4.4" stroke="currentColor" strokeWidth="1.3"/>
     <rect x=".3" y="12" width="23" height="10.7" rx="2.1" fill="currentColor"/>
-    <text x="11.8" y="19.8" fontSize="7.7" fontWeight="800" fill="white" textAnchor="middle">{ext.toUpperCase()}</text>
+    <text x="11.8" y="19.6" fontSize={fontSize} fontWeight="800" fill="white" textAnchor="middle">{label.toUpperCase()}</text>
   </svg>
 }
 

@@ -8,6 +8,7 @@ import {
   generateId,
   generateShopToken,
   isExpired,
+  isRasterImageType,
   isValidToken,
   mimeFromFileName,
   sanitizeFileName,
@@ -153,18 +154,19 @@ export function importShopToken(token, name) {
 
 export async function inspectFile(file) {
   const name = sanitizeFileName(file.name)
-  const expectedType = mimeFromFileName(name)
-  if (!expectedType) throw new Error('Only PDF, JPG and PNG files are supported.')
   if (!file.size) throw new Error('One of the files is empty. Please choose a different file.')
 
+  const mime = mimeFromFileName(name, file.type)
   const head = new Uint8Array(await file.slice(0, 16).arrayBuffer())
   const detected = detectMimeFromBytes(head)
-  if (detected !== expectedType) {
-    throw new Error('Only valid PDF, JPG and PNG files are supported.')
-  }
 
+  let finalType = mime
   let pageCount = 1
-  if (expectedType === 'application/pdf') {
+
+  if (mime === 'application/pdf') {
+    if (detected !== 'application/pdf') {
+      throw new Error('This PDF file appears corrupted or invalid.')
+    }
     const [pdfjs, buffer] = await Promise.all([import('pdfjs-dist'), file.arrayBuffer()])
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
     const task = pdfjs.getDocument({
@@ -186,30 +188,37 @@ export async function inspectFile(file) {
     } finally {
       await task.destroy().catch(() => {})
     }
-  } else {
-    const url = URL.createObjectURL(file)
-    try {
-      const img = new Image()
-      img.src = url
-      await img.decode()
-      if (img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) {
-        throw new Error('Choose a readable JPG or PNG up to 40 megapixels.')
+  } else if (isRasterImageType(mime)) {
+    // If PNG/JPEG header mismatches, store safely as downloadable binary instead of breaking preview.
+    if ((mime === 'image/png' && detected !== 'image/png') ||
+        (mime === 'image/jpeg' && detected !== 'image/jpeg')) {
+      finalType = 'application/octet-stream'
+    } else {
+      const url = URL.createObjectURL(file)
+      try {
+        const img = new Image()
+        img.src = url
+        await img.decode()
+        if (img.naturalWidth * img.naturalHeight > MAX_IMAGE_PIXELS) {
+          throw new Error('Choose a readable image up to 40 megapixels.')
+        }
+      } catch (err) {
+        if (err?.message?.includes('40 megapixels')) throw err
+        // Fall back to downloadable file so unusual image variants can still be accepted.
+        finalType = 'application/octet-stream'
+      } finally {
+        URL.revokeObjectURL(url)
       }
-    } catch (err) {
-      if (err?.message?.includes('40 megapixels')) throw err
-      throw new Error('Choose a readable JPG or PNG up to 40 megapixels.')
-    } finally {
-      URL.revokeObjectURL(url)
     }
   }
 
   return {
     id: generateId(),
     name,
-    type: expectedType,
+    type: finalType,
     size: file.size,
     pageCount,
-    blob: file instanceof Blob ? file : new Blob([file], { type: expectedType }),
+    blob: file instanceof Blob ? file : new Blob([file], { type: finalType }),
   }
 }
 

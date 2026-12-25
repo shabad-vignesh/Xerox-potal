@@ -179,7 +179,7 @@ export function ShopQR({ shop, live, hostStatus, hostError, reconnectHost, wakeA
         <div className="qr-box">
           {qrUrl ? <img src={qrUrl} alt={'Upload QR code for ' + shop.name} /> : <Spinner />}
         </div>
-        <small>PDF, JPG or PNG · Up to 5 files</small>
+        <small>Any file type · Up to 5 files</small>
       </div>
       <div className="qr-actions">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 14 }}>

@@ -392,13 +392,6 @@ export async function initializeWorkspace() {
   await purgeExpired().catch(() => {})
   if (!shop) {
     shop = createLocalShop('Campus Prints', true)
-    // Only seed samples if IndexedDB is genuinely empty (avoids duplicating after localStorage-only clears).
-    const existing = await listRequests().catch(() => [])
-    if (existing.length === 0) {
-      await seedSampleRequests().catch(err => {
-        console.error('Could not seed sample requests:', err)
-      })
-    }
   }
   return shop
 }
